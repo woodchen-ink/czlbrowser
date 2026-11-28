@@ -92,7 +92,16 @@ jobs:
 
       - name: Install NSIS
         shell: pwsh
-        run: choco install nsis -y --no-progress
+        # Chocolatey 官方源偶尔 503 / 超时, 失败后重试几次, 装完确认 makensis 真的在
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          for ($i = 1; $i -le 5; $i++) {
+            choco install nsis -y --no-progress --limit-output
+            if (Test-Path $nsis) { break }
+            Write-Host "NSIS 安装失败 (第 $i 次), 20 秒后重试"
+            Start-Sleep -Seconds 20
+          }
+          if (-not (Test-Path $nsis)) { throw 'NSIS 安装失败: Chocolatey 源不可用' }
 
       # 构建 exe (版本号编进程序, 客户端据此判断更新) 并打安装包; CI 不打包 Chrome 内核
       - name: Build installer
