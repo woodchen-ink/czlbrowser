@@ -39,6 +39,11 @@ func buildKernelLaunchPlan(kind browser.CoreKind, args []string, timezone string
 	if timezone = strings.TrimSpace(timezone); timezone != "" {
 		args = upsertKeyValueArg(args, "--timezone", timezone)
 	}
+	// Clearcote 基于 ungoogled-chromium, 应用商店的「添加」按钮不可用; 打开 CRX 地址时改为弹出安装确认
+	// (见 api_extensions.go)。用户在启动参数里自己写了取值的, 以用户为准。
+	if _, v := extractSwitchValueArg(args, clearcoteCRXSwitch); v == "" {
+		args = append(args, clearcoteCRXSwitch+"=always-prompt-for-install")
+	}
 	log.Info("Clearcote 内核：使用引擎级指纹与时区开关，跳过 CDP 注入",
 		logger.F("profile_id", profileID),
 		logger.F("timezone", timezone),

@@ -142,6 +142,10 @@ export function BrowserInstanceGetTabs(arg1) {
   return window['go']['main']['App']['BrowserInstanceGetTabs'](arg1);
 }
 
+export function BrowserInstanceInstallExtension(arg1, arg2) {
+  return window['go']['main']['App']['BrowserInstanceInstallExtension'](arg1, arg2);
+}
+
 export function BrowserInstanceOpenUrl(arg1, arg2) {
   return window['go']['main']['App']['BrowserInstanceOpenUrl'](arg1, arg2);
 }

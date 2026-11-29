@@ -46,6 +46,7 @@ func TestBuildKernelLaunchPlanClearcoteUsesNativeSwitches(t *testing.T) {
 		"--fingerprint-gpu-vendor=Google Inc. (NVIDIA)",
 		"--fingerprint-gpu-renderer=ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 (0x00002184) Direct3D11 vs_5_0 ps_5_0, D3D11)",
 		"--timezone=America/Los_Angeles",
+		"--extension-mime-request-handling=always-prompt-for-install",
 	}
 	if !slices.Equal(plan.Args, want) {
 		t.Fatalf("Clearcote 参数改写不符合预期\n got: %q\nwant: %q", plan.Args, want)
@@ -112,4 +113,12 @@ func containsPrefix(args []string, prefix string) bool {
 	return slices.ContainsFunc(args, func(arg string) bool {
 		return len(arg) >= len(prefix) && arg[:len(prefix)] == prefix
 	})
+}
+
+func TestBuildKernelLaunchPlanClearcoteKeepsUserCRXSwitch(t *testing.T) {
+	user := "--extension-mime-request-handling=download-as-regular-file"
+	plan := buildKernelLaunchPlan(browser.CoreKindClearcote, []string{user}, "", logger.New("test"), "p1")
+	if !slices.Contains(plan.Args, user) || slices.Contains(plan.Args, "--extension-mime-request-handling=always-prompt-for-install") {
+		t.Fatalf("用户自己写的 CRX 处理方式应保留: %v", plan.Args)
+	}
 }

@@ -21,6 +21,7 @@ import {
   stopBrowserInstance,
   validateProxyConfig,
 } from '../api'
+import { InstallExtensionModal } from '../components/InstallExtensionModal'
 import { InstanceRow, type RowAction } from '../components/InstanceRow'
 import { GROUP_ALL, GROUP_NONE, GroupPills, TagFilter, countTags, matchGroup, matchTags } from '../components/taxonomy'
 import type { BrowserCore, BrowserCoreExtended, BrowserGroupWithCount, BrowserProfile, BrowserProxy } from '../types'
@@ -69,6 +70,7 @@ export function BrowserListPage() {
   const [proxyError, setProxyError] = useState<{ id: string; msg: string } | null>(null)
   const [failure, setFailure] = useState('')
   const [clone, setClone] = useState<{ from: BrowserProfile; name: string; saving: boolean } | null>(null)
+  const [extensionFor, setExtensionFor] = useState<BrowserProfile | null>(null)
 
   const inUse = usePresence()
   const currentSpace = useCloudStore((s) => s.sync?.current)
@@ -176,6 +178,7 @@ export function BrowserListPage() {
     else if (a === 'stop') withBusy(p.profileId, () => stopBrowserInstance(p.profileId).catch((e) => toast.error(actionError(e, '停止失败'))))
     else if (a === 'restart') withBusy(p.profileId, () => restartBrowserInstance(p.profileId).catch((e) => setFailure(actionError(e, '重启失败'))))
     else if (a === 'edit') navigate(`/browser/edit/${p.profileId}`)
+    else if (a === 'extension') setExtensionFor(p)
     else if (a === 'clone') setClone({ from: p, name: `${p.profileName} 副本`, saving: false })
     else if (a === 'delete') remove(p)
   }
@@ -412,6 +415,7 @@ export function BrowserListPage() {
       </div>
 
       <CopyToSpaceModal open={copyToOpen} kind="profiles" ids={selection.map((p) => p.profileId)} onClose={() => setCopyToOpen(false)} />
+      <InstallExtensionModal profile={extensionFor} onClose={() => setExtensionFor(null)} />
 
       <Modal
         open={proxyError !== null}

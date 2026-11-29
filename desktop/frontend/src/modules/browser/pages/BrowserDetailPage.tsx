@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ExternalLink, Pencil, Play, RefreshCw, RotateCcw, Square } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Pencil, Play, Puzzle, RefreshCw, RotateCcw, Square } from 'lucide-react'
 import { Badge, Button, Card, Input, Segmented, Table, toast, type TableColumn } from '../../../shared/components'
 import { useEvents } from '../../../shared/hooks/useRuntimeEvents'
 import {
@@ -15,6 +15,7 @@ import {
   stopBrowserInstance,
 } from '../api'
 import { CookieManagerCard } from '../components/CookieManagerCard'
+import { InstallExtensionModal } from '../components/InstallExtensionModal'
 import { SnapshotTab } from '../components/SnapshotTab'
 import type { BrowserCore, BrowserCoreExtended, BrowserProfile, BrowserProxy, BrowserTab } from '../types'
 import { actionError } from '../utils/actionErrors'
@@ -59,6 +60,7 @@ export function BrowserDetailPage() {
   const [tabs, setTabs] = useState<BrowserTab[]>([])
   const [url, setUrl] = useState('https://')
   const [busy, setBusy] = useState(false)
+  const [extensionOpen, setExtensionOpen] = useState(false)
   const [cores, setCores] = useState<BrowserCore[]>([])
   const [coreExt, setCoreExt] = useState(new Map<string, BrowserCoreExtended>())
   const [proxies, setProxies] = useState<BrowserProxy[]>([])
@@ -208,6 +210,10 @@ export function BrowserDetailPage() {
                   <ExternalLink className="h-3.5 w-3.5" />
                   新标签页打开
                 </Button>
+                <Button variant="secondary" className="ml-auto" onClick={() => setExtensionOpen(true)}>
+                  <Puzzle className="h-3.5 w-3.5" />
+                  安装扩展
+                </Button>
               </div>
             )}
             <Table columns={tabColumns} data={tabs} rowKey="tabId" emptyText={profile.running ? '没有打开的标签页' : '启动实例后显示'} />
@@ -216,6 +222,7 @@ export function BrowserDetailPage() {
           <CookieManagerCard profileId={profile.profileId} profileName={profile.profileName} running={profile.running} />
         </>
       )}
+      <InstallExtensionModal profile={extensionOpen && profile.running ? profile : null} onClose={() => setExtensionOpen(false)} />
     </div>
   )
 }

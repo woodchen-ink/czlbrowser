@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import clsx from 'clsx'
-import { Copy, MoreHorizontal, Pencil, Play, RotateCcw, Square, Trash2 } from 'lucide-react'
+import { Copy, MoreHorizontal, Pencil, Play, Puzzle, RotateCcw, Square, Trash2 } from 'lucide-react'
 import { Button, Dropdown } from '../../../shared/components'
 import { formatBytes, type StateUsage } from '../../cloud/api'
 import { stateUsageTitle } from '../../cloud/useStateUsage'
@@ -8,7 +8,7 @@ import type { BrowserProfile } from '../types'
 import { platformOf, relativeTime, type CoreDisplay, type ProxyDisplay } from '../utils/instanceDisplay'
 import { TagChips } from './taxonomy'
 
-export type RowAction = 'start' | 'stop' | 'edit' | 'restart' | 'clone' | 'delete'
+export type RowAction = 'start' | 'stop' | 'edit' | 'restart' | 'extension' | 'clone' | 'delete'
 
 interface Props {
   profile: BrowserProfile
@@ -111,6 +111,7 @@ export function InstanceRow({ profile: p, selected, busy, groupLabel, proxy, cor
             items={[
               { key: 'edit', label: '编辑', icon: <Pencil className="h-3.5 w-3.5" /> },
               { key: 'restart', label: '重启', icon: <RotateCcw className="h-3.5 w-3.5" />, disabled: !p.running },
+              { key: 'extension', label: '安装扩展', icon: <Puzzle className="h-3.5 w-3.5" />, disabled: !p.running },
               { key: 'clone', label: '克隆', icon: <Copy className="h-3.5 w-3.5" /> },
               { key: '-', label: '', divider: true },
               { key: 'delete', label: '删除', icon: <Trash2 className="h-3.5 w-3.5" />, danger: true, disabled: p.running },

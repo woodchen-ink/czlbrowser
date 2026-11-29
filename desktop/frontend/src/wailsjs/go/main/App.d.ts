@@ -80,6 +80,8 @@ export function BrowserGetCookies(arg1:string):Promise<Array<main.CookieInfo>>;
 
 export function BrowserInstanceGetTabs(arg1:string):Promise<Array<browser.Tab>>;
 
+export function BrowserInstanceInstallExtension(arg1:string,arg2:string):Promise<string>;
+
 export function BrowserInstanceOpenUrl(arg1:string,arg2:string):Promise<boolean>;
 
 export function BrowserInstanceRestart(arg1:string):Promise<browser.Profile>;

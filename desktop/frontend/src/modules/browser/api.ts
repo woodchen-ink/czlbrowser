@@ -50,6 +50,8 @@ export const stopBrowserInstance = (id: string) => one<BrowserProfile>(call.Brow
 export const restartBrowserInstance = (id: string) => one<BrowserProfile>(call.BrowserInstanceRestart(id))
 export const openBrowserUrl = async (id: string, url: string) => (await call.BrowserInstanceOpenUrl(id, url)) === true
 export const fetchBrowserTabs = (id: string) => list<BrowserTab>(call.BrowserInstanceGetTabs(id))
+/** 在运行中的实例里打开扩展安装 (商店链接或扩展 ID), 返回实例实际使用的内核类型。 */
+export const installBrowserExtension = async (id: string, input: string): Promise<CoreKind> => await call.BrowserInstanceInstallExtension(id, input)
 
 // ---- 新实例默认值 ----
 
