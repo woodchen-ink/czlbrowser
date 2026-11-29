@@ -14,10 +14,11 @@ type Row = BrowserBookmark & { key: number }
 
 let nextKey = 0
 const toRows = (list: BrowserBookmark[]): Row[] => list.map((b) => ({ ...b, tags: b.tags ?? [], key: ++nextKey }))
-const toItems = (rows: Row[]): BrowserBookmark[] => rows.map(({ name, url, tags }) => ({ name: name.trim(), url: url.trim(), tags: tags ?? [] }))
+const toItems = (rows: Row[]): BrowserBookmark[] =>
+  rows.map(({ name, url, folder, tags }) => ({ name: name.trim(), url: url.trim(), folder: (folder ?? '').trim() || undefined, tags: tags ?? [] }))
 const snapshot = (rows: Row[]) => JSON.stringify(toItems(rows))
 
-const COLS = 'grid-cols-[2rem_12rem_1fr_16rem_2.5rem]'
+const COLS = 'grid-cols-[2rem_11rem_1fr_8rem_14rem_2.5rem]'
 
 /** 书签: 新实例第一次启动时写进书签栏。整表编辑, 点保存一次提交。 */
 export function BookmarkSettingsPage() {
@@ -42,6 +43,7 @@ export function BookmarkSettingsPage() {
 
   const dirty = snapshot(rows) !== saved
   const tags = useMemo(() => countTags(rows, (b) => b.tags), [rows])
+  const folders = useMemo(() => [...new Set(rows.map((r) => (r.folder ?? '').trim()).filter(Boolean))], [rows])
   const filtering = tagFilter.length > 0
 
   const patch = (key: number, p: Partial<BrowserBookmark>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)))
@@ -53,7 +55,7 @@ export function BookmarkSettingsPage() {
     try {
       await saveBookmarks(items)
       setSaved(JSON.stringify(items))
-      toast.success('已保存, 之后新建的实例生效')
+      toast.success('已保存, 实例下次启动时补进书签栏')
     } catch (e) {
       toast.error(`保存失败: ${errorText(e)}`)
     } finally {
@@ -87,7 +89,7 @@ export function BookmarkSettingsPage() {
     <div className="flex h-full min-h-0 flex-col">
       <div className="mb-2.5 flex shrink-0 items-center gap-2">
         <h1 className="text-base font-semibold text-[var(--color-text-primary)]">书签</h1>
-        <span className="text-xs text-[var(--color-text-muted)]">新实例第一次启动时写入书签栏, 已有实例不变</span>
+        <span className="text-xs text-[var(--color-text-muted)]">实例启动时补进书签栏, 填了文件夹的放进书签栏的同名文件夹</span>
         <div className="ml-auto flex items-center gap-2">
           <TagFilter tags={tags} value={tagFilter} onChange={setTagFilter} />
           <Button variant="secondary" onClick={() => setConfirmReset(true)}>
@@ -105,6 +107,7 @@ export function BookmarkSettingsPage() {
           <span />
           <span className="px-2">名称</span>
           <span className="px-2">网址</span>
+          <span className="px-2">文件夹</span>
           <span className="px-2">标签</span>
           <span />
         </div>
@@ -125,6 +128,7 @@ export function BookmarkSettingsPage() {
                 </span>
                 <Input value={r.name} onChange={(e) => patch(r.key, { name: e.target.value })} placeholder="名称" />
                 <Input value={r.url} onChange={(e) => patch(r.key, { url: e.target.value })} placeholder="https://" className="font-mono text-xs" />
+                <Input value={r.folder ?? ''} onChange={(e) => patch(r.key, { folder: e.target.value })} placeholder="书签栏" list="bookmark-folders" />
                 <TagInput value={r.tags ?? []} onChange={(t) => patch(r.key, { tags: t })} suggestions={tags.map((t) => t.name)} placeholder="添加标签" />
                 <button
                   type="button"
@@ -137,6 +141,11 @@ export function BookmarkSettingsPage() {
               </li>
             ))}
         </ul>
+        <datalist id="bookmark-folders">
+          {folders.map((f) => (
+            <option key={f} value={f} />
+          ))}
+        </datalist>
         {rows.length === 0 && <p className="py-10 text-center text-[13px] text-[var(--color-text-secondary)]">还没有书签</p>}
         <button
           type="button"

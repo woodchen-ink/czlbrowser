@@ -98,6 +98,7 @@ var steps = []step{
 			WHERE space = 'local' AND deleted = 0 AND core_id != '' AND core_id NOT IN (SELECT core_id FROM browser_cores)`,
 	}},
 	{11, "实例记录最近启动时间 (本机字段, 不同步)", addColumns("browser_profiles", "last_start_at TEXT NOT NULL DEFAULT ''")},
+	{12, "书签支持书签栏文件夹", addColumns("browser_bookmarks", "folder TEXT NOT NULL DEFAULT ''")},
 }
 
 // dirtyIfSynced 在数据迁移里给同步空间的行打上新的出站序号, 让改动上传; 本机空间不变。

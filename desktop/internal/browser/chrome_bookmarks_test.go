@@ -79,3 +79,42 @@ func TestEnsureDefaultBookmarksKeepsUserBookmarks(t *testing.T) {
 		t.Fatalf("应保留用户文件夹并以最大 id+1 追加: %v", bar)
 	}
 }
+
+func TestEnsureDefaultBookmarksFolders(t *testing.T) {
+	dir := t.TempDir()
+	defaults := []config.BrowserBookmark{
+		{Name: "A", URL: "https://a.example"},
+		{Name: "B", URL: "https://b.example", Folder: "电商"},
+		{Name: "C", URL: "https://c.example", Folder: "其他"},
+		{Name: "D", URL: "https://d.example", Folder: "电商"},
+	}
+	if err := EnsureDefaultBookmarks(dir, defaults); err != nil {
+		t.Fatal(err)
+	}
+	bar := readBar(t, dir)
+	if len(bar) != 3 || bar[0].(node)["name"] != "A" || bar[1].(node)["name"] != "电商" || bar[2].(node)["name"] != "其他" {
+		t.Fatalf("书签栏应为 A / 电商 / 其他: %v", bar)
+	}
+	if kids := bar[1].(node)["children"].([]interface{}); len(kids) != 2 {
+		t.Fatalf("电商文件夹应有 2 个书签, got %d", len(kids))
+	}
+	// 之后新增的默认书签放进已有的同名文件夹, 不再新建
+	defaults = append(defaults, config.BrowserBookmark{Name: "E", URL: "https://e.example", Folder: "电商"})
+	if err := EnsureDefaultBookmarks(dir, defaults); err != nil {
+		t.Fatal(err)
+	}
+	bar = readBar(t, dir)
+	if len(bar) != 3 || len(bar[1].(node)["children"].([]interface{})) != 3 {
+		t.Fatalf("应追加进已有文件夹: %v", bar)
+	}
+	ids := map[string]bool{}
+	for _, r := range bar {
+		walkBookmarks(r.(node), func(n node) {
+			id := n["id"].(string)
+			if ids[id] {
+				t.Fatalf("id 重复: %s", id)
+			}
+			ids[id] = true
+		})
+	}
+}

@@ -77,9 +77,11 @@ type BrowserConfig struct {
 }
 
 type BrowserBookmark struct {
-	Name string   `yaml:"name" json:"name"`
-	URL  string   `yaml:"url" json:"url"`
-	Tags []string `yaml:"tags,omitempty" json:"tags,omitempty"`
+	Name string `yaml:"name" json:"name"`
+	URL  string `yaml:"url" json:"url"`
+	// Folder 是书签栏里的文件夹名 (只有一层), 空表示直接放在书签栏上
+	Folder string   `yaml:"folder,omitempty" json:"folder,omitempty"`
+	Tags   []string `yaml:"tags,omitempty" json:"tags,omitempty"`
 }
 
 // BrowserCore 是一个浏览器内核目录。

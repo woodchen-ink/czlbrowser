@@ -161,5 +161,7 @@ export interface ProxyIPHealthResult {
 export interface BrowserBookmark {
   name: string
   url: string
+  /** 书签栏里的文件夹名 (一层), 空表示直接放书签栏 */
+  folder?: string
   tags?: string[]
 }

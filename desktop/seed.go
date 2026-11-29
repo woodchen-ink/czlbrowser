@@ -13,13 +13,28 @@ import (
 	"github.com/woodchen-ink/czlbrowser/desktop/internal/logger"
 )
 
-// defaultBookmarks 是全新安装时的默认书签。
+// defaultBookmarks 是全新安装时的默认书签: 常用检测工具直接放书签栏, 其余按用途归进文件夹。
 var defaultBookmarks = []config.BrowserBookmark{
 	{Name: "Google", URL: "https://www.google.com/"},
 	{Name: "Gmail", URL: "https://mail.google.com/"},
-	{Name: "Claude", URL: "https://claude.ai/"},
-	{Name: "ChatGPT", URL: "https://chatgpt.com/"},
-	{Name: "YouTube", URL: "https://www.youtube.com/"},
+	{Name: "BrowserScan", URL: "https://www.browserscan.net/zh"},
+	{Name: "IP查询", URL: "https://ip.czl.net/"},
+
+	{Name: "亚马逊卖家中心", URL: "https://sellercentral.amazon.com/", Folder: "电商"},
+	{Name: "Shopify 后台", URL: "https://admin.shopify.com/", Folder: "电商"},
+	{Name: "eBay", URL: "https://www.ebay.com/", Folder: "电商"},
+	{Name: "Walmart 卖家中心", URL: "https://seller.walmart.com/", Folder: "电商"},
+	{Name: "AliExpress", URL: "https://www.aliexpress.com/", Folder: "电商"},
+	{Name: "Etsy", URL: "https://www.etsy.com/", Folder: "电商"},
+
+	{Name: "Facebook", URL: "https://www.facebook.com/", Folder: "社媒"},
+	{Name: "Instagram", URL: "https://www.instagram.com/", Folder: "社媒"},
+	{Name: "TikTok", URL: "https://www.tiktok.com/", Folder: "社媒"},
+	{Name: "X", URL: "https://x.com/", Folder: "社媒"},
+	{Name: "YouTube", URL: "https://www.youtube.com/", Folder: "社媒"},
+
+	{Name: "ChatGPT", URL: "https://chatgpt.com/", Folder: "其他"},
+	{Name: "Claude", URL: "https://claude.ai/", Folder: "其他"},
 }
 
 // migrateToSQLite 给空表填数据: 早期版本存在 config.yaml / proxies.yaml 里的内核、代理、实例、书签

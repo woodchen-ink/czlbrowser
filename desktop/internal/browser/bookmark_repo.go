@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/woodchen-ink/czlbrowser/desktop/internal/config"
@@ -40,7 +41,7 @@ func (d *SQLiteBookmarkDAO) List() ([]config.BrowserBookmark, error) {
 		return list, nil
 	}
 
-	rows, err := d.db.Query(`SELECT name, url, COALESCE(tags, '[]') FROM browser_bookmarks ORDER BY sort_order, id`)
+	rows, err := d.db.Query(`SELECT name, url, folder, COALESCE(tags, '[]') FROM browser_bookmarks ORDER BY sort_order, id`)
 	if err != nil {
 		return nil, fmt.Errorf("读取书签失败: %w", err)
 	}
@@ -49,7 +50,7 @@ func (d *SQLiteBookmarkDAO) List() ([]config.BrowserBookmark, error) {
 	for rows.Next() {
 		var b config.BrowserBookmark
 		var tags string
-		if err := rows.Scan(&b.Name, &b.URL, &tags); err != nil {
+		if err := rows.Scan(&b.Name, &b.URL, &b.Folder, &tags); err != nil {
 			return nil, fmt.Errorf("读取书签失败: %w", err)
 		}
 		b.Tags = decodeTags(tags)
@@ -62,6 +63,7 @@ func (d *SQLiteBookmarkDAO) List() ([]config.BrowserBookmark, error) {
 func (d *SQLiteBookmarkDAO) ReplaceAll(list []config.BrowserBookmark) error {
 	clean := make([]config.BrowserBookmark, 0, len(list))
 	for _, b := range list {
+		b.Folder = strings.TrimSpace(b.Folder)
 		if b.Name != "" && b.URL != "" {
 			clean = append(clean, b)
 		}
@@ -74,8 +76,8 @@ func (d *SQLiteBookmarkDAO) ReplaceAll(list []config.BrowserBookmark) error {
 			return err
 		}
 		for i, b := range clean {
-			if _, err := tx.Exec(`INSERT INTO browser_bookmarks (name, url, sort_order, tags) VALUES (?, ?, ?, ?)`,
-				b.Name, b.URL, i, encodeTags(b.Tags)); err != nil {
+			if _, err := tx.Exec(`INSERT INTO browser_bookmarks (name, url, folder, sort_order, tags) VALUES (?, ?, ?, ?, ?)`,
+				b.Name, b.URL, b.Folder, i, encodeTags(b.Tags)); err != nil {
 				return err
 			}
 		}

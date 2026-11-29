@@ -786,6 +786,7 @@ export namespace config {
 	export class BrowserBookmark {
 	    name: string;
 	    url: string;
+	    folder?: string;
 	    tags?: string[];
 	
 	    static createFrom(source: any = {}) {
@@ -796,6 +797,7 @@ export namespace config {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
 	        this.url = source["url"];
+	        this.folder = source["folder"];
 	        this.tags = source["tags"];
 	    }
 	}

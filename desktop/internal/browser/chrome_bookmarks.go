@@ -73,6 +73,15 @@ func EnsureDefaultBookmarks(userDataDir string, defaults []config.BrowserBookmar
 	}
 
 	children, _ := bar["children"].([]interface{})
+	// 书签栏下已有的同名文件夹直接复用 (用户自己建的也算), 没有时在第一次用到时新建
+	folders := map[string]node{}
+	for _, c := range children {
+		if f, ok := c.(node); ok && f["type"] == "folder" {
+			if name, ok := f["name"].(string); ok && folders[name] == nil {
+				folders[name] = f
+			}
+		}
+	}
 	added := false
 	for _, b := range defaults {
 		key := NormalizeBookmarkURL(b.URL)
@@ -81,12 +90,30 @@ func EnsureDefaultBookmarks(userDataDir string, defaults []config.BrowserBookmar
 		}
 		have[key] = true
 		nextID++
-		children = append(children, node{
+		item := node{
 			"type": "url", "id": strconv.Itoa(nextID), "name": b.Name, "url": b.URL,
 			"guid":       uuid.NewSHA1(uuid.NameSpaceURL, []byte(key)).String(),
 			"date_added": now, "date_last_used": "0",
-		})
+		}
 		added = true
+		name := strings.TrimSpace(b.Folder)
+		if name == "" {
+			children = append(children, item)
+			continue
+		}
+		f := folders[name]
+		if f == nil {
+			nextID++
+			f = node{
+				"type": "folder", "id": strconv.Itoa(nextID), "name": name, "children": []interface{}{},
+				"guid":       uuid.NewSHA1(uuid.NameSpaceURL, []byte("czlbrowser-folder:"+name)).String(),
+				"date_added": now, "date_last_used": "0", "date_modified": now,
+			}
+			folders[name] = f
+			children = append(children, f)
+		}
+		kids, _ := f["children"].([]interface{})
+		f["children"], f["date_modified"] = append(kids, item), now
 	}
 	if !added {
 		return nil
