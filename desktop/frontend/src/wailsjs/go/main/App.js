@@ -126,8 +126,8 @@ export function BrowserCoreValidate(arg1) {
   return window['go']['main']['App']['BrowserCoreValidate'](arg1);
 }
 
-export function BrowserExportCookies(arg1) {
-  return window['go']['main']['App']['BrowserExportCookies'](arg1);
+export function BrowserExportCookies(arg1, arg2, arg3) {
+  return window['go']['main']['App']['BrowserExportCookies'](arg1, arg2, arg3);
 }
 
 export function BrowserGetAllTags() {
@@ -136,6 +136,10 @@ export function BrowserGetAllTags() {
 
 export function BrowserGetCookies(arg1) {
   return window['go']['main']['App']['BrowserGetCookies'](arg1);
+}
+
+export function BrowserImportCookies(arg1) {
+  return window['go']['main']['App']['BrowserImportCookies'](arg1);
 }
 
 export function BrowserInstanceGetTabs(arg1) {

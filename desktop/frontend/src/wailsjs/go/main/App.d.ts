@@ -72,11 +72,13 @@ export function BrowserCoreSetTags(arg1:string,arg2:Array<string>):Promise<void>
 
 export function BrowserCoreValidate(arg1:string):Promise<browser.CoreValidateResult>;
 
-export function BrowserExportCookies(arg1:string):Promise<string>;
+export function BrowserExportCookies(arg1:string,arg2:string,arg3:string):Promise<number>;
 
 export function BrowserGetAllTags():Promise<Array<string>>;
 
 export function BrowserGetCookies(arg1:string):Promise<Array<main.CookieInfo>>;
+
+export function BrowserImportCookies(arg1:string):Promise<main.CookieImportResult>;
 
 export function BrowserInstanceGetTabs(arg1:string):Promise<Array<browser.Tab>>;
 

@@ -51,6 +51,15 @@ export interface CookieInfo {
   sameSite: string
 }
 
+/** Cookie 文件格式: json 兼容 Cookie-Editor / EditThisCookie, netscape 为 curl / yt-dlp 用的 cookies.txt */
+export type CookieFormat = 'json' | 'netscape'
+
+export interface CookieImportResult {
+  imported: number
+  /** 已过期、缺字段或被浏览器拒收的条数 */
+  skipped: number
+}
+
 export interface SnapshotInfo {
   snapshotId: string
   profileId: string

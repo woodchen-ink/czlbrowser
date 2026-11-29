@@ -961,6 +961,20 @@ export namespace main {
 	        this.installed = source["installed"];
 	    }
 	}
+	export class CookieImportResult {
+	    imported: number;
+	    skipped: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new CookieImportResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.imported = source["imported"];
+	        this.skipped = source["skipped"];
+	    }
+	}
 	export class CookieInfo {
 	    name: string;
 	    value: string;

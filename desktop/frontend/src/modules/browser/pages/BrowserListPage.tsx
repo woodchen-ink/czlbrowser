@@ -21,11 +21,13 @@ import {
   stopBrowserInstance,
   validateProxyConfig,
 } from '../api'
+import { CookieExportModal } from '../components/CookieExportModal'
 import { InstallExtensionModal } from '../components/InstallExtensionModal'
 import { InstanceRow, type RowAction } from '../components/InstanceRow'
 import { GROUP_ALL, GROUP_NONE, GroupPills, TagFilter, countTags, matchGroup, matchTags } from '../components/taxonomy'
 import type { BrowserCore, BrowserCoreExtended, BrowserGroupWithCount, BrowserProfile, BrowserProxy } from '../types'
 import { actionError } from '../utils/actionErrors'
+import { importCookiesWithToast } from '../utils/cookieImport'
 import { coreDisplay, naturalCompare, proxyDisplay } from '../utils/instanceDisplay'
 import { DEFAULT_PREFS, useListPrefs, type StatusFilter } from '../utils/listPrefs'
 
@@ -71,6 +73,7 @@ export function BrowserListPage() {
   const [failure, setFailure] = useState('')
   const [clone, setClone] = useState<{ from: BrowserProfile; name: string; saving: boolean } | null>(null)
   const [extensionFor, setExtensionFor] = useState<BrowserProfile | null>(null)
+  const [cookieExportFor, setCookieExportFor] = useState<BrowserProfile | null>(null)
 
   const inUse = usePresence()
   const currentSpace = useCloudStore((s) => s.sync?.current)
@@ -179,6 +182,8 @@ export function BrowserListPage() {
     else if (a === 'restart') withBusy(p.profileId, () => restartBrowserInstance(p.profileId).catch((e) => setFailure(actionError(e, '重启失败'))))
     else if (a === 'edit') navigate(`/browser/edit/${p.profileId}`)
     else if (a === 'extension') setExtensionFor(p)
+    else if (a === 'exportCookies') setCookieExportFor(p)
+    else if (a === 'importCookies') importCookiesWithToast(p.profileId)
     else if (a === 'clone') setClone({ from: p, name: `${p.profileName} 副本`, saving: false })
     else if (a === 'delete') remove(p)
   }
@@ -416,6 +421,7 @@ export function BrowserListPage() {
 
       <CopyToSpaceModal open={copyToOpen} kind="profiles" ids={selection.map((p) => p.profileId)} onClose={() => setCopyToOpen(false)} />
       <InstallExtensionModal profile={extensionFor} onClose={() => setExtensionFor(null)} />
+      <CookieExportModal profile={cookieExportFor} onClose={() => setCookieExportFor(null)} />
 
       <Modal
         open={proxyError !== null}

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Download, RefreshCw, Trash2 } from 'lucide-react'
+import { Download, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { Button, Card, ConfirmModal, Input, Table, toast, type TableColumn } from '../../../shared/components'
 import { errorText } from '../../cloud/errors'
-import { clearBrowserCookies, exportBrowserCookies, fetchBrowserCookies } from '../api'
+import { clearBrowserCookies, fetchBrowserCookies } from '../api'
 import type { CookieInfo } from '../types'
+import { importCookiesWithToast } from '../utils/cookieImport'
+import { CookieExportModal } from './CookieExportModal'
 
 interface Props {
   profileId: string
@@ -31,12 +33,13 @@ const columns: TableColumn<CookieInfo>[] = [
   { key: 'secure', title: 'Secure', align: 'center', render: yesNo },
 ]
 
-/** 运行中实例的 Cookie: 经 CDP 读取, 可按域名过滤、导出 Netscape 格式、全部清除。 */
+/** 运行中实例的 Cookie: 经 CDP 读取, 可按域名过滤、导出 (JSON / cookies.txt, 带上当前过滤)、导入、全部清除。 */
 export function CookieManagerCard({ profileId, profileName, running }: Props) {
   const [cookies, setCookies] = useState<CookieInfo[]>([])
   const [domain, setDomain] = useState('')
   const [loading, setLoading] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
+  const [exporting, setExporting] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -69,17 +72,8 @@ export function CookieManagerCard({ profileId, profileName, running }: Props) {
     }
   }
 
-  const exportFile = async () => {
-    try {
-      const text = await exportBrowserCookies(profileId)
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
-      a.download = `cookies_${profileName}_${new Date().toISOString().slice(0, 10)}.txt`
-      a.click()
-      URL.revokeObjectURL(a.href)
-    } catch (e) {
-      toast.error(`导出失败: ${errorText(e)}`)
-    }
+  const importFile = async () => {
+    if (await importCookiesWithToast(profileId)) load()
   }
 
   if (!running) {
@@ -100,9 +94,13 @@ export function CookieManagerCard({ profileId, profileName, running }: Props) {
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             刷新
           </Button>
-          <Button size="sm" variant="ghost" onClick={exportFile} disabled={!cookies.length}>
+          <Button size="sm" variant="ghost" onClick={importFile}>
+            <Upload className="h-3.5 w-3.5" />
+            导入
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setExporting(true)} disabled={!shown.length}>
             <Download className="h-3.5 w-3.5" />
-            导出
+            {domain.trim() ? `导出 ${shown.length} 条` : '导出'}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => setConfirmClear(true)} disabled={!cookies.length}>
             <Trash2 className="h-3.5 w-3.5" />
@@ -122,6 +120,7 @@ export function CookieManagerCard({ profileId, profileName, running }: Props) {
         confirmText="清除"
         danger
       />
+      <CookieExportModal profile={exporting ? { profileId, profileName } : null} domain={domain.trim()} onClose={() => setExporting(false)} />
     </Card>
   )
 }

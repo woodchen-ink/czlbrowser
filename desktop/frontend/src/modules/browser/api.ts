@@ -15,6 +15,8 @@ import type {
   BrowserProxy,
   BrowserSettings,
   BrowserTab,
+  CookieFormat,
+  CookieImportResult,
   CookieInfo,
   CoreKind,
   ProxyIPHealthResult,
@@ -125,7 +127,10 @@ export const openCorePath = (dir: string) => done(call.OpenCorePath(dir))
 
 export const fetchBrowserCookies = (id: string) => list<CookieInfo>(call.BrowserGetCookies(id))
 export const clearBrowserCookies = (id: string) => done(call.BrowserClearCookies(id))
-export const exportBrowserCookies = async (id: string): Promise<string> => (await call.BrowserExportCookies(id)) || ''
+/** 弹出另存为对话框导出 Cookie, 返回写入条数, 用户取消返回 0。domain 非空时只导出域名包含它的。 */
+export const exportBrowserCookies = async (id: string, format: CookieFormat, domain: string): Promise<number> => (await call.BrowserExportCookies(id, format, domain)) || 0
+/** 选择文件导入 Cookie, 用户取消返回 null。 */
+export const importBrowserCookies = (id: string) => one<CookieImportResult>(call.BrowserImportCookies(id))
 export const listSnapshots = (id: string) => list<SnapshotInfo>(call.BrowserSnapshotList(id))
 export const createSnapshot = (id: string, name: string) => one<SnapshotInfo>(call.BrowserSnapshotCreate(id, name))
 export const restoreSnapshot = (id: string, snapshotId: string) => done(call.BrowserSnapshotRestore(id, snapshotId))
