@@ -1,6 +1,6 @@
 name: Build Windows Installer
 
-# 推送 v* 标签 (带注释, 如 v2026.11.29.1) 构建 Windows 安装包并发布 Release, 标签说明即版本说明。
+# 推送 v* 标签 (带注释, 如 v2026.12.0) 构建 Windows 安装包并发布 Release, 标签说明即版本说明。
 # 手动在分支上运行只构建、上传 artifact, 不发布; 在标签上手动运行用于重发。
 # 仅 Windows：代理运行时 (xray/sing-box)、NSIS、WebView2 均为 Windows-only，
 # 其它平台无法产出可用安装包。安装包不含 chrome 内核（被 gitignore，CI 拿不到），
@@ -80,7 +80,8 @@ jobs:
           } else {
             $tag = $env:GITHUB_REF_NAME
             # 客户端按数字逐段比较版本, 安装包文件名也只允许数字和点
-            if ($tag -notmatch '^v\d{4}\.\d{1,2}\.\d{1,2}\.\d+$') { throw "标签格式应为 v年.月.日.序号: $tag" }
+            # 新版本为 v年.月.序号; 四段的 v年.月.日.序号 是 2026-11 及以前的旧号, 手动重发旧标签时仍要认
+            if ($tag -notmatch '^v\d{4}\.[1-9]\d?\.\d+$' -and $tag -notmatch '^v\d{4}\.\d{1,2}\.\d{1,2}\.\d+$') { throw "标签格式应为 v年.月.序号: $tag" }
             $full = $tag.Substring(1)
             # actions/checkout 拉下来的标签会丢掉注释对象, 重新取一次
             git fetch --force --no-tags origin "refs/tags/${tag}:refs/tags/${tag}"

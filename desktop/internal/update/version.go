@@ -5,7 +5,8 @@ import (
 	"strings"
 )
 
-// 版本号取自发版标签，格式为 yyyy.MM.dd.N（N 为当天第几次发布；2026-11 之前是 GitHub Actions run_number），允许带前缀 v。
+// 版本号取自发版标签，允许带前缀 v。2026-12 起为 年.月.序号（月不补零，序号为当月第几次发布，从 0 起），
+// 之前是四段 yyyy.MM.dd.N；逐段比较时 2026.12.0 大于所有 2026.11.x.y，新旧号可以直接比。
 
 // IsReleaseVersion 判断是否为正式构建版本号；本地构建的 "dev" 返回 false，不参与更新检查。
 func IsReleaseVersion(v string) bool {
