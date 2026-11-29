@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// 版本号由 CI 生成，格式为 yyyy.MM.dd.N（N 为 GitHub Actions run_number），允许带前缀 v。
+// 版本号取自发版标签，格式为 yyyy.MM.dd.N（N 为当天第几次发布；2026-11 之前是 GitHub Actions run_number），允许带前缀 v。
 
 // IsReleaseVersion 判断是否为正式构建版本号；本地构建的 "dev" 返回 false，不参与更新检查。
 func IsReleaseVersion(v string) bool {

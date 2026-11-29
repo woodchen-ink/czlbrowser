@@ -1,18 +1,13 @@
 name: Build Windows Installer
 
-# 每次 push 到 main / master 自动构建 Windows 安装包并发布 Release。
+# 推送 v* 标签 (带注释, 如 v2026.11.29.1) 构建 Windows 安装包并发布 Release, 标签说明即版本说明。
+# 手动在分支上运行只构建、上传 artifact, 不发布; 在标签上手动运行用于重发。
 # 仅 Windows：代理运行时 (xray/sing-box)、NSIS、WebView2 均为 Windows-only，
 # 其它平台无法产出可用安装包。安装包不含 chrome 内核（被 gitignore，CI 拿不到），
 # 用户安装后自备内核——与项目"内核用户自备"模式一致。
 on:
   push:
-    branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'images/**'
-      - 'LICENSE'
-      - '.github/ISSUE_TEMPLATE/**'
+    tags: ['v*']
   workflow_dispatch: {}
 
 permissions:
@@ -20,7 +15,8 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  # 同一标签不并发发布, 也不中途取消正在发布的那次
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
   build-windows:
@@ -73,22 +69,35 @@ jobs:
           }
           exit 0
 
+      # 版本号取自标签 (去掉 v), 版本说明取自标签说明; 分支上手动运行时版本号为 dev, 只构建不发布。
       - name: Resolve version
         id: version
         shell: pwsh
         run: |
-          # 日期按 UTC+8（东八区）计算，与本地一致，避免 runner UTC 差一天。
-          $date = [System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'China Standard Time')
-          $datePart = $date.ToString('yyyy.MM.dd')
-          # tag = 日期 + run_number，保证同一天多次构建不撞 tag，每次产生新历史 Release。
-          $full = "$datePart.$($env:GITHUB_RUN_NUMBER)"
-          $tag = "v$full"
-          # asset 文件名带版本号，便于区分不同构建（下载文件名随版本变化）。
+          if ($env:GITHUB_REF_TYPE -ne 'tag') {
+            $full = 'dev'
+            "release=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          } else {
+            $tag = $env:GITHUB_REF_NAME
+            # 客户端按数字逐段比较版本, 安装包文件名也只允许数字和点
+            if ($tag -notmatch '^v\d{4}\.\d{1,2}\.\d{1,2}\.\d+$') { throw "标签格式应为 v年.月.日.序号: $tag" }
+            $full = $tag.Substring(1)
+            # actions/checkout 拉下来的标签会丢掉注释对象, 重新取一次
+            git fetch --force --no-tags origin "refs/tags/${tag}:refs/tags/${tag}"
+            if ((git for-each-ref "refs/tags/$tag" --format='%(objecttype)') -ne 'tag') { throw "$tag 不是带注释标签, 用 scripts/release.ps1 打标签" }
+            [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)  # 说明是中文, 按 UTF-8 读 git 输出
+            $notes = (git for-each-ref "refs/tags/$tag" --format='%(contents)') -join "`n"
+            $notes = ($notes -split '-----BEGIN (PGP|SSH) SIGNATURE-----')[0].Trim()  # 去掉签名标签的签名块
+            if (-not $notes) { throw "$tag 的标签说明为空" }
+            [IO.File]::WriteAllText("$PWD/release-notes.md", $notes, [Text.UTF8Encoding]::new($false))
+            "release=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            "tag=$tag"     | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            Write-Host "版本说明:`n$notes"
+          }
           $asset = "CZLBrowser-Setup-$full.exe"
           "fullVersion=$full" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "tag=$tag"          | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "assetName=$asset"  | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          Write-Host "Version: $full  Tag: $tag  Asset: $asset"
+          Write-Host "Version: $full  Asset: $asset"
 
       - name: Install NSIS
         shell: pwsh
@@ -121,21 +130,18 @@ jobs:
       # CZL Connect (slug czlbrowser) 代理本仓库 Release：windows 别名指向安装包，
       # update-manifest 别名指向 latest.json，客户端只从 Connect 获取清单与安装包。
       - name: Sign update manifest
+        if: steps.version.outputs.release == 'true'
         shell: pwsh
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
-          COMMIT_MESSAGES: ${{ toJSON(github.event.commits.*.message) }}
         run: |
           if (-not $env:UPDATE_SIGNING_KEY) { throw '未配置 UPDATE_SIGNING_KEY，无法签名更新清单' }
           $tag = '${{ steps.version.outputs.tag }}'
           $asset = '${{ steps.version.outputs.assetName }}'
           $file = "dist/$asset"
 
-          # 更新说明：本次 push 包含的提交标题；手动触发时取 HEAD 提交标题
-          $lines = @()
-          try { $lines = @(($env:COMMIT_MESSAGES | ConvertFrom-Json) | Where-Object { $_ } | ForEach-Object { ($_ -split "`n")[0].Trim() }) } catch {}
-          if ($lines.Count -eq 0) { $lines = @(git log -1 --pretty=%s) }
-          $changelog = ($lines | ForEach-Object { "- $_" }) -join "`n"
+          # 更新说明 = 标签说明, 客户端「软件更新」里原样展示
+          $changelog = [IO.File]::ReadAllText("$PWD/release-notes.md")
 
           $manifest = [ordered]@{
             version      = '${{ steps.version.outputs.fullVersion }}'
@@ -164,18 +170,15 @@ jobs:
           if ($verifyExit -ne 0) { throw '清单验签失败：UPDATE_SIGNING_KEY 与内置公钥不匹配' }
 
       - name: Publish Release
+        if: steps.version.outputs.release == 'true'
         uses: softprops/action-gh-release@v3
         with:
-          # 日期 tag 每次新建历史 Release；make_latest 标记最新一个，
-          # Connect 的 latest 别名据此解析到最新安装包与清单。
+          # make_latest 标记最新一个, Connect 的 latest 别名据此解析到最新安装包与清单;
+          # 正文即标签说明, Connect 的发布摘要 (notes) 也读它
           tag_name: ${{ steps.version.outputs.tag }}
           name: CZL Browser ${{ steps.version.outputs.fullVersion }}
           make_latest: 'true'
-          body: |
-            自动构建产物（Windows x64，不含 Chrome 内核，需自备内核）。
-
-            - 提交: ${{ github.sha }}
-            - 分支: ${{ github.ref_name }}
+          body_path: release-notes.md
           files: |
             dist/${{ steps.version.outputs.assetName }}
             dist/latest.json
