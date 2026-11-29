@@ -71,7 +71,8 @@ export function InstanceRow({ profile: p, selected, busy, groupLabel, proxy, cor
       <td className="w-9 py-2 pl-3 pr-0">
         <input type="checkbox" aria-label={`选择 ${p.profileName}`} checked={selected} onChange={onToggle} className="h-3.5 w-3.5 cursor-pointer align-middle accent-[var(--color-button-primary)]" />
       </td>
-      <td className="min-w-0 px-3 py-2">
+      {/* 名称列吃掉剩余宽度, 放不下时截断, 别的列不被挤出横向滚动; 窄窗口下至少保留能看清名字的宽度 */}
+      <td className="w-full min-w-[12rem] max-w-0 px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <Link to={`/browser/detail/${p.profileId}`} title={p.profileName} className="max-w-[22rem] truncate font-medium text-[var(--color-text-primary)] underline-offset-2 hover:underline">
             {p.profileName}
