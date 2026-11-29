@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -17,6 +18,19 @@ import (
 
 //go:embed all:frontend/dist
 var assets embed.FS
+
+// mainCtx 是 Wails 启动后的上下文; 托盘与单实例回调在其它 goroutine 里读取。
+var mainCtx atomic.Pointer[context.Context]
+
+// showMainWindow 把主窗口从托盘或最小化状态唤回前台。启动完成前调用不做任何事。
+func showMainWindow() {
+	p := mainCtx.Load()
+	if p == nil {
+		return
+	}
+	runtime.WindowShow(*p)
+	runtime.WindowUnminimise(*p)
+}
 
 // layout 描述本次运行用到的三个位置。
 //   - programDir: 随程序分发的只读资源 (bin/xray.exe 等) 所在目录
@@ -87,6 +101,10 @@ func main() {
 		cfg = DefaultConfig()
 	}
 
+	// 同一份数据只允许一个进程: 再次打开时唤起已有窗口, 本进程在 wails.Run 里退出。
+	lockID := singleInstanceID(lay.dataDir)
+	yieldForegroundIfRunning(lockID)
+
 	app := NewApp(lay.programDir)
 	app.SetLayout(lay.dev, lay.dataDir, lay.configFile)
 
@@ -98,12 +116,14 @@ func main() {
 		MinHeight:        cfg.App.Window.MinHeight,
 		AssetServer:      &assetserver.Options{Assets: assets},
 		BackgroundColour: &options.RGBA{R: 245, G: 247, B: 250, A: 255},
+		SingleInstanceLock: &options.SingleInstanceLock{
+			UniqueId:               lockID,
+			OnSecondInstanceLaunch: func(options.SecondInstanceData) { showMainWindow() },
+		},
 		OnStartup: func(ctx context.Context) {
+			mainCtx.Store(&ctx)
 			go RunTray(TrayCallbacks{
-				OnShow: func() {
-					runtime.WindowShow(ctx)
-					runtime.WindowUnminimise(ctx)
-				},
+				OnShow: showMainWindow,
 				OnQuit: app.ForceQuit,
 			})
 			app.startup(ctx)
