@@ -329,6 +329,40 @@ func (s *Store) StatePayloads(spaceID string) (payloads []string, dirty int, err
 	return payloads, dirty, nil
 }
 
+// StateUsageRow 是一个实例登录态在空间里的记录 (界面「云端占用」)。
+type StateUsageRow struct {
+	ProfileID   string
+	ProfileName string
+	// Pending 有还没上传完的新登录态, 此时 Payload 不作数
+	Pending bool
+	// Payload 服务端已确认的清单, 没有为空
+	Payload string
+}
+
+// StateUsage 返回空间里未删除实例的登录态记录: 待上传的, 以及已与服务端一致的清单。
+// 实例名取自 browser_profiles (同步空间不一定是当前空间, 界面手上的列表可能没有它)。
+func (s *Store) StateUsage(spaceID string) ([]StateUsageRow, error) {
+	rows, err := s.db.Query(`SELECT s.profile_id, COALESCE(p.profile_name, ''), s.dirty > 0, s.payload
+		FROM profile_states s LEFT JOIN browser_profiles p ON p.profile_id = s.profile_id AND p.deleted = 0
+		WHERE s.space = ? AND s.deleted = 0 AND (s.dirty > 0 OR (s.rev > 0 AND s.payload <> ''))`, spaceID)
+	if err != nil {
+		return nil, errcode.ErrDBQuery.Wrap(err)
+	}
+	defer rows.Close()
+	var out []StateUsageRow
+	for rows.Next() {
+		var r StateUsageRow
+		if err := rows.Scan(&r.ProfileID, &r.ProfileName, &r.Pending, &r.Payload); err != nil {
+			return nil, errcode.ErrDBQuery.Wrap(err)
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, errcode.ErrDBQuery.Wrap(err)
+	}
+	return out, nil
+}
+
 // ─── 拉取落地 ─────────────────────────────────────────────────────────────
 
 // ErrLocalChanged 表示本地这条有未推送修改: 服务端版本没有写入, 推送时会以 409 走冲突处理。

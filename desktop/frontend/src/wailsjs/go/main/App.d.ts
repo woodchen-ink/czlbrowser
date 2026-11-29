@@ -218,6 +218,8 @@ export function SyncRefresh():Promise<cloudsync.State>;
 
 export function SyncSaveRecoveryCode(arg1:string):Promise<boolean>;
 
+export function SyncStateUsage(arg1:string):Promise<Array<cloudsync.StateUsage>>;
+
 export function SyncSwitchSpace(arg1:string):Promise<cloudsync.State>;
 
 export function SyncUnpushedCount():Promise<number>;

@@ -6,6 +6,7 @@ import { cloudApi, formatBytes, ROLE_LABELS, spaceLabel, type SpaceInfo } from '
 import { askConfirm } from '../confirm'
 import { errorCode, errorText } from '../errors'
 import { EnrollPanel, UnlockPanel } from './KeysPanel'
+import { StateUsageModal } from './StateUsageModal'
 
 function timeAgo(iso: string): string {
   if (!iso) return ''
@@ -21,6 +22,7 @@ function SpaceRow({ sp, current }: { sp: SpaceInfo; current: boolean }) {
   const refresh = useCloudStore((s) => s.refresh)
   const need = useCloudStore((s) => s.needs[sp.key])
   const [busy, setBusy] = useState(false)
+  const [usageOpen, setUsageOpen] = useState(false)
 
   const syncNow = async () => {
     setBusy(true)
@@ -107,6 +109,11 @@ function SpaceRow({ sp, current }: { sp: SpaceInfo; current: boolean }) {
           ) : (
             sp.usedBytes > 0 && <span>已用 {formatBytes(sp.usedBytes)}</span>
           )}
+          {!sp.removed && (
+            <button onClick={() => setUsageOpen(true)} className="underline-offset-2 hover:text-[var(--color-text-primary)] hover:underline">
+              按实例查看
+            </button>
+          )}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
@@ -127,6 +134,7 @@ function SpaceRow({ sp, current }: { sp: SpaceInfo; current: boolean }) {
           </Button>
         )}
       </div>
+      {!sp.removed && <StateUsageModal sp={sp} open={usageOpen} onClose={() => setUsageOpen(false)} />}
     </div>
   )
 }

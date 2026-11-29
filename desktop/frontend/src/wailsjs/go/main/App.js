@@ -418,6 +418,10 @@ export function SyncSaveRecoveryCode(arg1) {
   return window['go']['main']['App']['SyncSaveRecoveryCode'](arg1);
 }
 
+export function SyncStateUsage(arg1) {
+  return window['go']['main']['App']['SyncStateUsage'](arg1);
+}
+
 export function SyncSwitchSpace(arg1) {
   return window['go']['main']['App']['SyncSwitchSpace'](arg1);
 }

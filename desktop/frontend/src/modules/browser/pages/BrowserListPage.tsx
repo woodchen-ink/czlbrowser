@@ -6,6 +6,7 @@ import { useEvents } from '../../../shared/hooks/useRuntimeEvents'
 import { useCloudStore } from '../../../store/cloudStore'
 import { CopyToSpaceModal } from '../../cloud/components/CopyToSpaceModal'
 import { askConfirm } from '../../cloud/confirm'
+import { useStateUsage } from '../../cloud/useStateUsage'
 import {
   copyBrowserProfile,
   deleteBrowserProfile,
@@ -70,6 +71,9 @@ export function BrowserListPage() {
   const [clone, setClone] = useState<{ from: BrowserProfile; name: string; saving: boolean } | null>(null)
 
   const inUse = usePresence()
+  const currentSpace = useCloudStore((s) => s.sync?.current)
+  const { list: usageList } = useStateUsage(currentSpace)
+  const usage = useMemo(() => (usageList ? new Map(usageList.map((u) => [u.profileId, u])) : null), [usageList])
 
   const reloadProfiles = useCallback(() => fetchBrowserProfiles().then(setProfiles), [])
   const reloadGroups = useCallback(() => fetchGroups().then(setGroups), [])
@@ -248,7 +252,8 @@ export function BrowserListPage() {
   ]
 
   const showGroup = groups.length > 0
-  const cols = showGroup ? 9 : 8
+  const showCloud = usage !== null
+  const cols = 8 + (showGroup ? 1 : 0) + (showCloud ? 1 : 0)
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -340,6 +345,11 @@ export function BrowserListPage() {
               <th className={`${th} w-44`}>代理</th>
               <th className={`${th} w-44`}>内核</th>
               <th className={`${th} w-20`}>平台</th>
+              {showCloud && (
+                <th className={`${th} w-20`} title="登录态在云端占的空间">
+                  云端
+                </th>
+              )}
               <th className={`${th} w-24`}>上次启动</th>
               <th className={`${th} w-24`} />
             </tr>
@@ -386,6 +396,7 @@ export function BrowserListPage() {
                 proxy={proxyDisplay(p, proxies)}
                 core={coreDisplay(p, cores, coreExt)}
                 inUse={inUse.get(p.profileId)}
+                cloud={usage ? usage.get(p.profileId) ?? null : undefined}
                 onToggle={() =>
                   setPicked((s) => {
                     const n = new Set(s)

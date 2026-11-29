@@ -30,6 +30,7 @@ type SyncState = cloudsync.State
 type SyncSpaceInfo = cloudsync.SpaceInfo
 type SyncDeviceRequest = cloudsync.DeviceRequestInfo
 type SyncPresence = syncsdk.Presence
+type SyncStateUsage = cloudsync.StateUsage
 
 // initCloud 组装同步、团队、付费客户端 (DAO 注入之后调用)。已登录时开始同步。
 func (a *App) initCloud() {
@@ -167,6 +168,16 @@ func (a *App) SyncPresence(key string) []SyncPresence {
 		return []SyncPresence{}
 	}
 	return a.cloud.Presence(key)
+}
+
+// SyncStateUsage 空间里每个实例登录态的云端占用 (本机已确认的清单, 不联网); 本机空间返回空。
+func (a *App) SyncStateUsage(key string) ([]SyncStateUsage, error) {
+	if a.cloud == nil {
+		return []SyncStateUsage{}, nil
+	}
+	list, err := a.cloud.StateUsage(key)
+	logCloud("sync.state_usage", err)
+	return list, err
 }
 
 // SyncForgetSpace 清掉本机一个已被移出的团队空间 (本机副本、用户数据目录)。有运行中的实例时拒绝;

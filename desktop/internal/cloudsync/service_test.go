@@ -633,3 +633,68 @@ func TestBlobRefsReportedAfterReplaceAndDelete(t *testing.T) {
 		}
 	}
 }
+
+func TestStateUsageFollowsUploadAndDelete(t *testing.T) {
+	ctx := context.Background()
+	srv := newServer(t)
+	token := srv.AddUser("u1")
+	me := space.PersonalPrefix + "u1"
+	a := newDevice(t, srv, token, "A")
+	if err := a.svc.Start("u1"); err != nil {
+		t.Fatal(err)
+	}
+	a.svc.RecheckKeys(ctx)
+	if _, err := a.svc.Enroll(ctx); err != nil {
+		t.Fatal(err)
+	}
+	a.svc.Refresh(ctx)
+	if err := a.svc.SwitchSpace(me); err != nil {
+		t.Fatal(err)
+	}
+	usage := func() []StateUsage {
+		t.Helper()
+		list, err := a.svc.StateUsage(me)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return list
+	}
+	if list, err := a.svc.StateUsage(space.LocalSpace); err != nil || len(list) != 0 {
+		t.Fatalf("local space usage = %+v, %v", list, err)
+	}
+
+	for _, id := range []string{"small", "big"} {
+		if err := a.profiles.Upsert(&browser.Profile{ProfileId: id, ProfileName: id}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeLoginState(t, filepath.Join(a.userData, "small"), "s")
+	writeLoginState(t, filepath.Join(a.userData, "big"), strings.Repeat("big-cookie-", 4000))
+	for _, id := range []string{"small", "big"} {
+		if err := a.svc.packState(me, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if list := usage(); len(list) != 2 || !list[0].Pending || list[0].Size != 0 {
+		t.Fatalf("pending usage = %+v", list)
+	}
+
+	mustSync(t, a, me)
+	list := usage()
+	if len(list) != 2 || list[0].ProfileID != "big" || list[1].ProfileID != "small" {
+		t.Fatalf("usage not sorted by size: %+v", list)
+	}
+	for _, u := range list {
+		if u.Pending || u.Size <= 0 || u.Device != "A" || u.SavedAt == "" || u.ProfileName != u.ProfileID {
+			t.Fatalf("uploaded usage = %+v", u)
+		}
+	}
+
+	if err := a.profiles.Delete("big"); err != nil {
+		t.Fatal(err)
+	}
+	mustSync(t, a, me)
+	if list := usage(); len(list) != 1 || list[0].ProfileID != "small" {
+		t.Fatalf("usage after delete = %+v", list)
+	}
+}

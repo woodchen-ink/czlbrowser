@@ -756,6 +756,28 @@ export namespace cloudsync {
 		    return a;
 		}
 	}
+	export class StateUsage {
+	    profileId: string;
+	    profileName: string;
+	    pending: boolean;
+	    size: number;
+	    savedAt: string;
+	    device: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new StateUsage(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.profileId = source["profileId"];
+	        this.profileName = source["profileName"];
+	        this.pending = source["pending"];
+	        this.size = source["size"];
+	        this.savedAt = source["savedAt"];
+	        this.device = source["device"];
+	    }
+	}
 
 }
 

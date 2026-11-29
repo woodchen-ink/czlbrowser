@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom'
 import clsx from 'clsx'
 import { Copy, MoreHorizontal, Pencil, Play, RotateCcw, Square, Trash2 } from 'lucide-react'
 import { Button, Dropdown } from '../../../shared/components'
+import { formatBytes, type StateUsage } from '../../cloud/api'
+import { stateUsageTitle } from '../../cloud/useStateUsage'
 import type { BrowserProfile } from '../types'
 import { platformOf, relativeTime, type CoreDisplay, type ProxyDisplay } from '../utils/instanceDisplay'
 import { TagChips } from './taxonomy'
@@ -18,6 +20,8 @@ interface Props {
   core: CoreDisplay
   /** 同步空间里被别人 / 自己另一台电脑占用 */
   inUse?: { label: string; title: string }
+  /** 同步空间才显示「云端」列: 登录态清单, null 表示还没上传过; undefined 表示不显示 (本机空间) */
+  cloud?: StateUsage | null
   onToggle: () => void
   onAction: (a: RowAction) => void
 }
@@ -53,8 +57,15 @@ function Stack({ main, sub, tone }: { main: string; sub?: string; tone?: string 
   )
 }
 
+/** 登录态在云端占的大小; 待上传时不给大小 */
+function CloudSize({ u }: { u: StateUsage | null }) {
+  if (!u) return dash
+  if (u.pending) return <span className="text-[var(--color-text-muted)]" title={stateUsageTitle(u)}>待上传</span>
+  return <span title={stateUsageTitle(u)}>{formatBytes(u.size)}</span>
+}
+
 /** 实例列表的一行。 */
-export function InstanceRow({ profile: p, selected, busy, groupLabel, proxy, core, inUse, onToggle, onAction }: Props) {
+export function InstanceRow({ profile: p, selected, busy, groupLabel, proxy, core, inUse, cloud, onToggle, onAction }: Props) {
   return (
     <tr className={selected ? 'bg-[var(--color-brand-soft)]' : 'hover:bg-[var(--color-accent-muted)]'}>
       <td className="w-9 py-2 pl-3 pr-0">
@@ -79,6 +90,11 @@ export function InstanceRow({ profile: p, selected, busy, groupLabel, proxy, cor
         <Stack main={core.name} sub={[core.followsDefault && '跟随默认', core.version].filter(Boolean).join(' · ')} tone={core.missing ? 'var(--color-warning)' : undefined} />
       </td>
       <td className="whitespace-nowrap px-3 py-2 text-[var(--color-text-secondary)]">{platformOf(p.fingerprintArgs) || dash}</td>
+      {cloud !== undefined && (
+        <td className="whitespace-nowrap px-3 py-2 text-xs tabular-nums text-[var(--color-text-secondary)]">
+          <CloudSize u={cloud} />
+        </td>
+      )}
       <td className="whitespace-nowrap px-3 py-2 text-xs tabular-nums text-[var(--color-text-muted)]" title={p.lastStartAt ? new Date(p.lastStartAt).toLocaleString('zh-CN') : ''}>
         {relativeTime(p.lastStartAt) || '从未'}
       </td>
